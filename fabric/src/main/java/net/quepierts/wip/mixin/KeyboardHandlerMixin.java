@@ -2,6 +2,7 @@ package net.quepierts.wip.mixin;
 
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.quepierts.wip.CommonClass;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,9 +21,9 @@ public class KeyboardHandlerMixin {
                     value = "RETURN"
             )
     )
-    private void wip$keyPressInject(long windowPointer, int key, int scanCode, int action, int modifiers, CallbackInfo ci) {
-        if (windowPointer == this.minecraft.getWindow().getWindow()) {
-            CommonClass.handleInput(key, action);
+    private void wip$keyPressInject(final long window, final int action, final KeyEvent event, final CallbackInfo ci) {
+        if (window == this.minecraft.getWindow().handle()) {
+            CommonClass.handleInput(event.key(), action);
         }
     }
 }
