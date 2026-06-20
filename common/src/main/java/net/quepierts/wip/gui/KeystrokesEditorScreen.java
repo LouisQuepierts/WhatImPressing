@@ -45,8 +45,6 @@ public class KeystrokesEditorScreen extends Screen {
         Window window = this.minecraft.getWindow();
         int screenWidth = window.getGuiScaledWidth();
         int screenHeight = window.getGuiScaledHeight();
-
-        this.extractBlurredBackground(graphics);
         graphics.fill(0, 0, screenWidth, screenHeight, 0x80000000);
 
         drawHint(graphics, 2, screenHeight, "A", HINT_ADD);

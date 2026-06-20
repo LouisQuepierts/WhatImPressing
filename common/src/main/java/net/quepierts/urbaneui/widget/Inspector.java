@@ -86,19 +86,25 @@ public class Inspector extends AbstractWidget {
 
         boolean hovered = this.isMouseOver(mouseX, mouseY);
 
-        double scale = minecraft.getWindow().getGuiScale();
-
         int innerLeft = this.getX() + 8;
         int innerWidth = this.getWidth() - 16;
-        graphics.enableScissor(
-                (int) (innerLeft * scale), (int) (minecraft.getWindow().getHeight() - (this.getY() + this.height - 4) * scale),
-                (int) (innerWidth * scale), (int) (this.frameHeight * scale)
-        );
 
         var pose = graphics.pose();
         pose.pushMatrix();
         int offset = (int) (this.scroll / this.ratio);
-        pose.translate(innerLeft, top + 1 - offset);
+        pose.translate(innerLeft, top + 1);
+
+        graphics.enableScissor(
+                0, 0,
+                width, this.frameHeight
+        );
+
+        pose.translate(0, -offset);
+
+        /*graphics.enableScissor(
+                (int) (innerLeft * scale), (int) (minecraft.getWindow().getHeight() - (this.getY() + this.height - 4) * scale),
+                (int) (innerWidth * scale), (int) (this.frameHeight * scale)
+        );*/
 
         int maxHeight = this.height + offset;
         int height = HEAD_HEIGHT;
@@ -124,8 +130,8 @@ public class Inspector extends AbstractWidget {
             height += widget.getHeight();
         }
 
-        pose.popMatrix();
         graphics.disableScissor();
+        pose.popMatrix();
 
 
         int scrollHeight = height;

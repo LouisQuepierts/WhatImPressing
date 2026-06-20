@@ -4,6 +4,9 @@ plugins {
     id 'io.freefair.lombok' version '9.2.0'
 }
 
+def rdcDyLibPath = file("runs/client/renderdoc.dll").absolutePath
+def rdcLoaderPath = file("runs/client/render-nurse-0.0.14.jar").absolutePath
+
 neoForge {
     version = neoforge_version
     // Automatically enable neoforge AccessTransformers if the file exists
@@ -20,6 +23,19 @@ neoForge {
             client()
             gameDirectory = this.mkdir(this.file('runs/client'))
         }
+
+        renderDocClient {
+            client()
+
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty("neoforge.rendernurse.renderdoc.library", rdcDyLibPath)
+            jvmArgument("-javaagent:" + rdcLoaderPath)
+            jvmArgument("--enable-preview")
+            jvmArgument("--enable-native-access=ALL-UNNAMED")
+
+            gameDirectory = this.mkdir(this.file('runs/client'))
+        }
+
         data {
             clientData()
             gameDirectory = this.mkdir(this.file('runs/data'))

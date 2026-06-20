@@ -1,6 +1,5 @@
 package net.quepierts.urbaneui.widget;
 
-import com.mojang.blaze3d.vertex.*;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -8,6 +7,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.quepierts.urbaneui.ColorHelper;
 import net.quepierts.urbaneui.UuiRenderPipelines;
 import org.jetbrains.annotations.NotNull;
@@ -18,6 +18,9 @@ import java.util.function.Consumer;
 @Setter
 @Getter
 public class ColorField extends AbstractWidget {
+
+    private static final Identifier DUMMY = Identifier.fromNamespaceAndPath("e", "e");
+
     private int color = 0xffff0000;
     private int hueColor = 0xffff0000;
 
@@ -132,14 +135,13 @@ public class ColorField extends AbstractWidget {
             int                         top,
             int                         scale
     ) {
-        int right = left + scale;
-        int bottom = top + scale;
 
-        graphics.fill(
+        graphics.blit(
                 UuiRenderPipelines.COLOR_FIELD,
-                left, top, right, bottom,
+                DUMMY,
+                left, top, 0, 0,
+                scale, scale, scale, scale,
                 this.hueColor
         );
-
     }
 }

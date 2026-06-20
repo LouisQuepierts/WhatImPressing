@@ -9,6 +9,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.ColorHelper;
 import org.jetbrains.annotations.NotNull;
+import org.joml.Matrix3x2fStack;
 import org.jspecify.annotations.NonNull;
 
 import java.util.function.Consumer;
@@ -46,21 +47,25 @@ public class ColorSpectrum extends AbstractWidget {
     ) {
 
         int innerWidth = this.getWidth() - 4;
-        int fragHeight = (int) ((this.getHeight() - 4) / 6f);
+        var fragHeight = ((this.getHeight() - 4) / 6f);
 
         int iTop = this.getY() + 2;
         int iLeft = this.getX() + 2;
-        int right = iLeft + innerWidth;
-        int bottom = iTop + fragHeight;
+
+        final var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(iLeft, iTop);
+        pose.scale(innerWidth, fragHeight);
 
         for (int i = 0; i < 6; i++) {
-            int offset = fragHeight * i;
             graphics.fillGradient(
-                    iLeft, iTop + offset, right, bottom + offset,
+                   0, i, 1, i + 1,
                     SPECTRUM[i],
                     SPECTRUM[i + 1]
             );
         }
+
+        pose.popMatrix();
 
         graphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xffffffff);
 
