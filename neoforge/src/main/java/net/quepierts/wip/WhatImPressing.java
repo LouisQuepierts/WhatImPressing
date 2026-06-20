@@ -3,6 +3,7 @@ package net.quepierts.wip;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -14,7 +15,7 @@ import org.jspecify.annotations.NonNull;
 
 import static net.quepierts.wip.CommonClass.KEY_OPEN_EDITOR;
 
-@Mod(Constants.MODID)
+@Mod(value = Constants.MODID, dist = Dist.CLIENT)
 public class WhatImPressing {
 
     public WhatImPressing(IEventBus bus) {
