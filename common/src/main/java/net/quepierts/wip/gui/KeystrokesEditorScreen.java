@@ -1,16 +1,14 @@
 package net.quepierts.wip.gui;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.widget.Inspector;
 import net.quepierts.wip.gui.widget.EditorWindow;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
 
@@ -38,20 +36,23 @@ public class KeystrokesEditorScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(
+            final GuiGraphics  graphics,
+            final int                   mouseX,
+            final int                   mouseY,
+            final float                 partialTick
+    ) {
         Window window = this.minecraft.getWindow();
         int screenWidth = window.getGuiScaledWidth();
         int screenHeight = window.getGuiScaledHeight();
-
-        this.renderBlurredBackground(partialTick);
         graphics.fill(0, 0, screenWidth, screenHeight, 0x80000000);
 
-        RenderSystem.enableBlend();
         drawHint(graphics, 2, screenHeight, "A", HINT_ADD);
         drawHint(graphics, 14, screenHeight, "X", HINT_DEL);
         this.window.render(graphics, mouseX, mouseY, partialTick);
         this.inspector.render(graphics, mouseX, mouseY, partialTick);
     }
+
 
     private void drawHint(GuiGraphics graphics, int y, int bottom, String key, Component hint) {
         int srcY = bottom - y;
@@ -62,7 +63,7 @@ public class KeystrokesEditorScreen extends Screen {
     }
 
     @Override
-    public void resize(@NotNull Minecraft minecraft, int width, int height) {
+    public void resize(final int width, final int height) {
         this.window.resize();
 
         int left = this.window.getWidth() + this.window.getX() + 8;
@@ -72,8 +73,9 @@ public class KeystrokesEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.getFocused() != null && this.getFocused().mouseClicked(mouseX, mouseY, button)) {
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+        final var button = event.button();
+        if (this.getFocused() != null && this.getFocused().mouseClicked(event, doubleClick)) {
             if (button == 0) {
                 this.setDragging(true);
             }
@@ -89,7 +91,7 @@ public class KeystrokesEditorScreen extends Screen {
             }
 
             guieventlistener = iterator.next();
-        } while(!guieventlistener.mouseClicked(mouseX, mouseY, button));
+        } while(!guieventlistener.mouseClicked(event, doubleClick));
 
         this.setFocused(guieventlistener);
         if (button == 0) {

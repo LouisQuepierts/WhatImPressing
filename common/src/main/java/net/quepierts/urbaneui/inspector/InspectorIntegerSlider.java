@@ -1,10 +1,11 @@
 package net.quepierts.urbaneui.inspector;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.NonNull;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -27,14 +28,14 @@ public class InspectorIntegerSlider extends InspectorModifyWidget<Integer> {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int width, int mouseX, int mouseY, float partialTick, boolean hovered) {
+    public void render(@NonNull GuiGraphics graphics, int width, int mouseX, int mouseY, float partialTick, boolean hovered) {
         Font font = Minecraft.getInstance().font;
         graphics.drawString(font, this.message, 0, 4, 0xffffffff);
 
         String text = Integer.toString(this.value);
         int textWidth = font.width(text);
         graphics.drawString(font, text, width - textWidth, 4, 0xffffffff);
-        RenderSystem.enableBlend();
+
 
         int length = width - 18;
         float interpolate = (float) (this.value - this.min) / (this.max - this.min);
@@ -51,7 +52,12 @@ public class InspectorIntegerSlider extends InspectorModifyWidget<Integer> {
     }
 
     @Override
-    public void onMousePressed(double mouseX, double mouseY, int button, int width) {
+    public void onMousePressed(final MouseButtonEvent event, final boolean doubleClick, int width) {
+
+        var mouseX = event.x();
+        var mouseY = event.y();
+        var button = event.button();
+
         if (button != 0 || mouseY <= 14) {
             return;
         }
@@ -60,23 +66,24 @@ public class InspectorIntegerSlider extends InspectorModifyWidget<Integer> {
             return;
         }
 
-        float interpolate = Math.clamp(((float) mouseX - 8) / (width - 18), 0.0f, 1.0f);
-        float target = (this.max - this.min) * interpolate + this.min;
-        int value = Math.round(target / this.step) * this.step;
-
-        if (value != this.value) {
-            this.value = value;
-            this.setter.accept(value);
-        }
+        this.slide(width, (float) mouseX);
     }
 
     @Override
-    public void onMouseDragging(double mouseX, double mouseY, int button, double deltaX, double deltaY, int width) {
+    public void onMouseDragging(final MouseButtonEvent event, double deltaX, double deltaY, int width) {
+
+        var mouseX = event.x();
+        var button = event.button();
+
         if (button != 0) {
             return;
         }
 
-        float interpolate = Math.clamp(((float) mouseX - 8) / (width - 18), 0.0f, 1.0f);
+        this.slide(width, (float) mouseX);
+    }
+
+    private void slide(final int width, final float mouseX) {
+        float interpolate = Math.clamp((mouseX - 8) / (width - 18), 0.0f, 1.0f);
         float target = (this.max - this.min) * interpolate + this.min;
         int value = Math.round(target / this.step) * this.step;
 

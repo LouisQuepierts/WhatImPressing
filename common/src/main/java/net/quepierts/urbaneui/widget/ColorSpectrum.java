@@ -1,16 +1,16 @@
 package net.quepierts.urbaneui.widget;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.ColorHelper;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2fStack;
+import org.jspecify.annotations.NonNull;
 
 import java.util.function.Consumer;
 
@@ -39,25 +39,33 @@ public class ColorSpectrum extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
-        Matrix4f matrix4f = graphics.pose().last().pose();
+    protected void renderWidget(
+            final @NonNull GuiGraphics graphics,
+            int                                 mouseX,
+            int                                 mouseY,
+            float                               partialTick
+    ) {
 
-        float innerWidth = this.getWidth() - 4;
-        float fragHeight = (this.getHeight() - 4) / 6f;
+        int innerWidth = this.getWidth() - 4;
+        var fragHeight = ((this.getHeight() - 4) / 6f);
 
-        float iTop = this.getY() + 2;
-        float iLeft = this.getX() + 2;
-        float right = iLeft + innerWidth;
-        float bottom = iTop + fragHeight;
+        int iTop = this.getY() + 2;
+        int iLeft = this.getX() + 2;
+
+        final var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(iLeft, iTop);
+        pose.scale(innerWidth, fragHeight);
 
         for (int i = 0; i < 6; i++) {
-            float offset = fragHeight * i;
-            buffer.addVertex(matrix4f, iLeft, iTop + offset, 0.0f).setColor(SPECTRUM[i]);
-            buffer.addVertex(matrix4f, iLeft, bottom + offset, 0.0f).setColor(SPECTRUM[i + 1]);
-            buffer.addVertex(matrix4f, right, bottom + offset, 0.0f).setColor(SPECTRUM[i + 1]);
-            buffer.addVertex(matrix4f, right, iTop + offset, 0.0f).setColor(SPECTRUM[i]);
+            graphics.fillGradient(
+                   0, i, 1, i + 1,
+                    SPECTRUM[i],
+                    SPECTRUM[i + 1]
+            );
         }
+
+        pose.popMatrix();
 
         graphics.renderOutline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xffffffff);
 
@@ -69,18 +77,20 @@ public class ColorSpectrum extends AbstractWidget {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
-        double ratio = Math.clamp((mouseY - this.getY()) / this.getHeight(), 0.0, 1.0);
+    public void onClick(final MouseButtonEvent event, final boolean doubleClick) {
+
+        double ratio = Math.clamp((event.y() - this.getY()) / this.getHeight(), 0.0, 1.0);
         this.hue = (float) (ratio * 360.0f);
 
         if (this.callback != null) {
             this.callback.accept(this.hue);
         }
+
     }
 
     @Override
-    protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
-        this.onClick(mouseX, mouseY);
+    protected void onDrag(final @NonNull MouseButtonEvent event, final double dx, final double dy) {
+        this.onClick(event, false);
     }
 
     @Override

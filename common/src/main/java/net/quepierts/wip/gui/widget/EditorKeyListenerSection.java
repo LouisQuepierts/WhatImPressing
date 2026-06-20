@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.inspector.InspectorBuilder;
 import net.quepierts.urbaneui.widget.Inspector;
@@ -128,8 +129,14 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
         this.textColor = new ColorSet(other.getTextColor());
     }
 
+
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderWidget(
+            final GuiGraphics graphics,
+            final int mouseX,
+            final int mouseY,
+            final float partialTick
+    ) {
         int halfWidth = this.getWidth() / 2;
         int halfHeight = this.getHeight() / 2;
 
@@ -160,7 +167,7 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
         );
     }
 
-    public void renderOutline(GuiGraphics graphics, int color, int expand) {
+    public void outline(GuiGraphics graphics, int color, int expand) {
         int x = this.centerX;
         int y = this.centerY;
 
@@ -178,8 +185,8 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
     }
 
     @Override
-    protected boolean clicked(double mouseX, double mouseY) {
-        return this.isMouseOver(mouseX, mouseY);
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+        return this.isMouseOver(event.x(), event.y());
     }
 
     @Override

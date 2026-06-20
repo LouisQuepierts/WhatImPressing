@@ -1,7 +1,6 @@
 package net.quepierts.wip.gui.widget;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.vertex.PoseStack;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
@@ -9,7 +8,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.inspector.InspectorBuilder;
 import net.quepierts.urbaneui.widget.Inspector;
@@ -19,6 +19,7 @@ import net.quepierts.wip.gui.LayoutMode;
 import net.quepierts.wip.listener.KeyListenersSetting;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,8 +84,13 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
     }
 
     @Override
-    protected void renderWidget(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        PoseStack pose = graphics.pose();
+    protected void renderWidget(
+            final GuiGraphics graphics, 
+            final int mouseX, 
+            final int mouseY,
+            final float partialTick
+    ) {
+        var pose = graphics.pose();
 
         int localMouseX = (int) ((mouseX - this.getX()) / EditorWindow.EDITOR_RATIO);
         int localMouseY = (int) ((mouseY - this.getY()) / EditorWindow.EDITOR_RATIO);
@@ -98,23 +104,23 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
         }
 
         //RenderSystem.enableScissor(this.getX(), this.getY(), this.getWidth(), this.getHeight());
-        pose.pushPose();
-        pose.translate(this.getX(), this.getY(), 0);
-        pose.scale(EditorWindow.EDITOR_RATIO, EditorWindow.EDITOR_RATIO, 0f);
+        pose.pushMatrix();
+        pose.translate(this.getX(), this.getY());
+        pose.scale(EditorWindow.EDITOR_RATIO, EditorWindow.EDITOR_RATIO);
 
         for (EditorKeyListenerSection section : this.sections) {
             section.renderWidget(graphics, localMouseX, localMouseY, partialTick);
         }
 
         if (this.focused != null) {
-            this.focused.renderOutline(graphics, 0xffffffff, 2);
+            this.focused.outline(graphics, 0xffffffff, 2);
         }
 
         if (this.copy != null) {
-            this.copy.renderOutline(graphics, 0xffbbffbb, 4);
+            this.copy.outline(graphics, 0xffbbffbb, 4);
         }
 
-        pose.popPose();
+        pose.popMatrix();
         //RenderSystem.disableScissor();
 
         graphics.renderOutline(this.getX() - 2, this.getY() - 2, this.getWidth() + 4, this.getHeight() + 4, 0xffffffff);
@@ -134,7 +140,11 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+
+        var mouseX = event.x();
+        var mouseY = event.y();
+        
         if (!this.isMouseOver(mouseX, mouseY)) {
             return false;
         }
@@ -149,10 +159,15 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
 
         if (missed) {
             int i = this.sections.size() - 1;
+
+            final var remapped = new MouseButtonEvent(
+                    localMouseX, localMouseY, event.buttonInfo()
+            );
+            
             for (; i >= 0; i--) {
                 EditorKeyListenerSection section = this.sections.get(i);
 
-                if (section.mouseClicked(localMouseX, localMouseY, button)) {
+                if (section.mouseClicked(remapped, doubleClick)) {
                     this.setFocused(section);
                     break;
                 }
@@ -164,7 +179,7 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
             }
         }
 
-        if (button == 0) {
+        if (event.button() == 0) {
             this.pressedX = localMouseX;
             this.pressedY = localMouseY;
             this.setDragging(true);
@@ -174,7 +189,11 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(final MouseButtonEvent event) {
+        
+        var mouseX = event.x();
+        var mouseY = event.y();
+        
         if (!this.isMouseOver(mouseX, mouseY)) {
             return false;
         }
@@ -182,10 +201,12 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
         int localMouseX = (int) ((mouseX - this.getX()) / EditorWindow.EDITOR_RATIO);
         int localMouseY = (int) ((mouseY - this.getY()) / EditorWindow.EDITOR_RATIO);
 
-        if (button == 0 && this.isDragging()) {
+        if (event.button() == 0 && this.isDragging()) {
             this.setDragging(false);
             if (this.getFocused() != null) {
-                return this.getFocused().mouseReleased(localMouseX, localMouseY, button);
+                return this.getFocused().mouseReleased(new MouseButtonEvent(
+                        localMouseX, localMouseY, event.buttonInfo()
+                ));
             }
         }
 
@@ -193,12 +214,16 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(final MouseButtonEvent event, final double dx, final double dy) {
+        
+        var mouseX = event.x();
+        var mouseY = event.y();
+        
         if (!this.isMouseOver(mouseX, mouseY)) {
             return false;
         }
 
-        if (this.focused == null || !this.dragging || button != 0) {
+        if (this.focused == null || !this.dragging || event.button() != 0) {
             return false;
         }
 
@@ -225,7 +250,7 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(final @NonNull KeyEvent event) {
         if (this.focused == null) {
             return false;
         }
@@ -235,6 +260,8 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
 
         int x = this.focused.getCenterX();
         int y = this.focused.getCenterY();
+        
+        var keyCode = event.key();
 
         switch (keyCode) {
             case InputConstants.KEY_UP:
@@ -259,7 +286,14 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
     }
 
     @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+    public boolean keyReleased(final KeyEvent event) {
+        var keyCode     = event.key();
+        var modifiers   = event.modifiers();
+        
+        var ctrl        = event.hasControlDown();
+        var shift       = event.hasShiftDown();
+        var alt         = event.hasAltDown();
+        
         switch (keyCode) {
             case InputConstants.KEY_A:
                 if (this.isHovered()) {
@@ -285,7 +319,7 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
                 }
                 break;
             case InputConstants.KEY_R:
-                if (this.focused != null && Screen.hasControlDown() && !Screen.hasShiftDown() && !Screen.hasAltDown()) {
+                if (this.focused != null && ctrl && !shift && !alt) {
                     this.focused.setBaseColor(new ColorSet(0xbb808080, 0xbbb0b0b0));
                     this.focused.setFrameColor(new ColorSet(0x00000000, 0x00000000));
                     this.focused.setTextColor(new ColorSet(0xffffffff, 0xffffffff));
@@ -293,12 +327,12 @@ public class EditorWindow extends AbstractWidget implements Inspectable {
                 }
                 break;
             case InputConstants.KEY_C:
-                if (Screen.hasControlDown() && !Screen.hasAltDown() && !Screen.hasShiftDown()) {
+                if (ctrl && !alt && !shift) {
                     this.copy = this.focused;
                 }
                 break;
             case InputConstants.KEY_V:
-                if (this.copy != null && Screen.hasControlDown() && !Screen.hasAltDown() && !Screen.hasShiftDown()) {
+                if (this.copy != null && ctrl && !alt && !shift) {
                     if (this.focused != null) {
                         if (this.focused != this.copy) {
                             this.focused.pasteDisplay(this.copy);

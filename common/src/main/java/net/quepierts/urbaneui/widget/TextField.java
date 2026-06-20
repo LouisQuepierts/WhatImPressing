@@ -1,17 +1,17 @@
 package net.quepierts.urbaneui.widget;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -19,8 +19,10 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
+import net.minecraft.util.Util;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Objects;
@@ -36,6 +38,7 @@ public class TextField extends AbstractWidget {
     private int maxLength = 32;
     @Setter
     private boolean canLoseFocus = true;
+    @Setter
     private boolean isEditable = true;
     private int displayPos;
     private int cursorPos;
@@ -132,9 +135,9 @@ public class TextField extends AbstractWidget {
         }
     }
 
-    private void deleteText(int count) {
+    private void deleteText(int count, boolean ctrl) {
         this.autoConfirm = 60;
-        if (Screen.hasControlDown()) {
+        if (ctrl) {
             this.deleteWords(count);
         } else {
             this.deleteChars(count);
@@ -241,42 +244,48 @@ public class TextField extends AbstractWidget {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(final KeyEvent event) {
+
+        var keyCode = event.key();
+        var ctrl    = event.hasControlDown();
+        var shift   = event.hasShiftDown();
+        var alt     = event.hasAltDown();
+
         if (this.isActive() && this.isFocused()) {
             switch (keyCode) {
                 case GLFW.GLFW_KEY_BACKSPACE:
                     if (this.isEditable) {
-                        this.deleteText(-1);
+                        this.deleteText(-1, ctrl);
                     }
 
                     return true;
                 case GLFW.GLFW_KEY_DELETE:
                     if (this.isEditable) {
-                        this.deleteText(1);
+                        this.deleteText(1, ctrl);
                     }
 
                     return true;
                 case GLFW.GLFW_KEY_RIGHT:
-                    if (Screen.hasControlDown()) {
-                        this.moveCursorTo(this.getWordPosition(1), Screen.hasShiftDown());
+                    if (ctrl) {
+                        this.moveCursorTo(this.getWordPosition(1), shift);
                     } else {
-                        this.moveCursor(1, Screen.hasShiftDown());
+                        this.moveCursor(1, shift);
                     }
 
                     return true;
                 case GLFW.GLFW_KEY_LEFT:
-                    if (Screen.hasControlDown()) {
-                        this.moveCursorTo(this.getWordPosition(-1), Screen.hasShiftDown());
+                    if (ctrl) {
+                        this.moveCursorTo(this.getWordPosition(-1), shift);
                     } else {
-                        this.moveCursor(-1, Screen.hasShiftDown());
+                        this.moveCursor(-1, shift);
                     }
 
                     return true;
                 case GLFW.GLFW_KEY_HOME:
-                    this.moveCursorToStart(Screen.hasShiftDown());
+                    this.moveCursorToStart(shift);
                     return true;
                 case GLFW.GLFW_KEY_END:
-                    this.moveCursorToEnd(Screen.hasShiftDown());
+                    this.moveCursorToEnd(shift);
                     return true;
                 case GLFW.GLFW_KEY_ENTER:
                     this.onConfirm();
@@ -287,21 +296,21 @@ public class TextField extends AbstractWidget {
                 case GLFW.GLFW_KEY_PAGE_UP:
                 case GLFW.GLFW_KEY_PAGE_DOWN:
                 default:
-                    if (Screen.isSelectAll(keyCode)) {
+                    if (event.isSelectAll()) {
                         this.moveCursorToEnd(false);
                         this.setHighlightPos(0);
                         return true;
-                    } else if (Screen.isCopy(keyCode)) {
+                    } else if (event.isCopy()) {
                         Minecraft.getInstance().keyboardHandler.setClipboard(this.getHighlighted());
                         return true;
-                    } else if (Screen.isPaste(keyCode)) {
+                    } else if (event.isPaste()) {
                         if (this.isEditable()) {
                             this.insertText(Minecraft.getInstance().keyboardHandler.getClipboard());
                         }
 
                         return true;
                     } else {
-                        if (Screen.isCut(keyCode)) {
+                        if (event.isCut()) {
                             Minecraft.getInstance().keyboardHandler.setClipboard(this.getHighlighted());
                             if (this.isEditable()) {
                                 this.insertText("");
@@ -323,12 +332,12 @@ public class TextField extends AbstractWidget {
     }
 
     @Override
-    public boolean charTyped(char codePoint, int modifiers) {
+    public boolean charTyped(final CharacterEvent event) {
         if (!this.canConsumeInput()) {
             return false;
-        } else if (StringUtil.isAllowedChatCharacter(codePoint)) {
+        } else if (StringUtil.isAllowedChatCharacter(event.codepoint())) {
             if (this.isEditable) {
-                this.insertText(Character.toString(codePoint));
+                this.insertText(Character.toString(event.codepoint()));
             }
 
             return true;
@@ -337,12 +346,16 @@ public class TextField extends AbstractWidget {
         }
     }
 
-
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    public void onClick(final MouseButtonEvent event, final boolean doubleClick) {
+        
+        var mouseX  = event.x();
+        var shift   = event.hasShiftDown();
+
         int i = Mth.floor(mouseX) - this.getX() - this.innerX;
         String s = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
-        this.moveCursorTo(this.font.plainSubstrByWidth(s, i).length() + this.displayPos, Screen.hasShiftDown());
+        this.moveCursorTo(this.font.plainSubstrByWidth(s, i).length() + this.displayPos, shift);
+        
     }
 
     @Override
@@ -350,7 +363,12 @@ public class TextField extends AbstractWidget {
     }
 
     @Override
-    public void renderWidget(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderWidget(
+            final @NonNull GuiGraphics graphics,
+            final int mouseX, 
+            final int mouseY, 
+            final float partialTick
+    ) {
         if (this.autoConfirm > 0) {
             this.autoConfirm --;
         } else if (this.autoConfirm == 0) {
@@ -359,15 +377,6 @@ public class TextField extends AbstractWidget {
         }
 
         if (this.isVisible()) {
-
-//            RenderSystem.enableBlend();
-//            RenderUtils.fillRoundRect(guiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0.5f, this.isFocused() ? Palette.HIGHLIGHT_COLOR : 0xa0101010);
-//
-//            if (this.isFocused()) {
-//                int width = this.getWidth() - 2;
-//                int height = this.getHeight() - 2;
-//                RenderUtils.fillRoundRect(guiGraphics, this.getX() + 1, this.getY() + 1, width, height, 0.5f, 0xff101010);
-//            }
 
             int textColor = this.isEditable ? this.textColor : this.textColorUneditable;
             int i = this.cursorPos - this.displayPos;
@@ -380,7 +389,10 @@ public class TextField extends AbstractWidget {
             int i1 = Mth.clamp(this.highlightPos - this.displayPos, 0, string.length());
             if (!string.isEmpty()) {
                 String s1 = flag ? string.substring(0, i) : string;
-                l = guiGraphics.drawString(this.font, this.formatter.apply(s1, this.displayPos), left, top, textColor, this.textShadow);
+                final var text = this.formatter.apply(s1, this.displayPos);
+                final var width1 = this.font.width(text);
+                graphics.drawString(this.font, text, left, top, textColor, this.textShadow);
+                l = left + width1;
             }
 
             boolean flag2 = this.cursorPos < this.value.length() || this.value.length() >= this.getMaxLength();
@@ -393,31 +405,35 @@ public class TextField extends AbstractWidget {
             }
 
             if (!string.isEmpty() && flag && i < string.length()) {
-                guiGraphics.drawString(this.font, this.formatter.apply(string.substring(i), this.cursorPos), l, top, textColor, this.textShadow);
+                graphics.drawString(this.font, this.formatter.apply(string.substring(i), this.cursorPos), l, top, textColor, this.textShadow);
             }
 
             if (flag1) {
                 if (flag2) {
-                    guiGraphics.fill(RenderType.guiOverlay(), j1, top - 1, j1 + 1, top + 1 + 9, -3092272);
+                    graphics.fill(j1, top - 1, j1 + 1, top + 1 + 9, -3092272);
                 } else {
-                    guiGraphics.drawString(this.font, "_", j1, top, textColor, this.textShadow);
+                    graphics.drawString(this.font, "_", j1, top, textColor, this.textShadow);
                 }
             }
 
             if (i1 != i) {
                 int k1 = left + this.font.width(string.substring(0, i1));
-                this.renderHighlight(guiGraphics, j1, top - 1, k1 - 1, top + 1 + 9);
+                this.renderHighlight(graphics, j1, top - 1, k1 - 1, top + 1 + 9);
             }
 
             if (this.error) {
-                guiGraphics.drawCenteredString(Minecraft.getInstance().font, Component.literal("ERROR"), this.getX() + this.getWidth() / 2, this.getY() + this.getHeight() + 4, 0xffaa0000);
+                graphics.drawCenteredString(Minecraft.getInstance().font, Component.literal("ERROR"), this.getX() + this.getWidth() / 2, this.getY() + this.getHeight() + 4, 0xffaa0000);
             }
-
-            RenderSystem.disableBlend();
         }
     }
 
-    private void renderHighlight(GuiGraphics guiGraphics, int minX, int minY, int maxX, int maxY) {
+    private void renderHighlight(
+            GuiGraphics graphics,
+            int minX,
+            int minY,
+            int maxX,
+            int maxY
+    ) {
         if (minX < maxX) {
             int i = minX;
             minX = maxX;
@@ -438,7 +454,7 @@ public class TextField extends AbstractWidget {
             minX = this.getX() + this.width;
         }
 
-        guiGraphics.fill(RenderType.guiTextHighlight(), minX, minY, maxX, maxY, -16776961);
+        graphics.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, minX, minY, maxX, maxY, -16776961);
     }
 
     public void setMaxLength(int length) {
@@ -477,10 +493,6 @@ public class TextField extends AbstractWidget {
 
     private boolean isEditable() {
         return this.isEditable;
-    }
-
-    public void setEditable(boolean enabled) {
-        this.isEditable = enabled;
     }
 
     public int getInnerWidth() {

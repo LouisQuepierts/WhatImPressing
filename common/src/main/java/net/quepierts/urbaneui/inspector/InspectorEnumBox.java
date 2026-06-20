@@ -1,10 +1,11 @@
 package net.quepierts.urbaneui.inspector;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.DisplayableType;
+import org.jspecify.annotations.NonNull;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -23,12 +24,11 @@ public class InspectorEnumBox<T extends DisplayableType> extends InspectorModify
     }
 
     @Override
-    public void render(GuiGraphics graphics, int width, int mouseX, int mouseY, float partialTick, boolean hovered) {
+    public void render(@NonNull GuiGraphics graphics, int width, int mouseX, int mouseY, float partialTick, boolean hovered) {
         int buttonWidth = width / 2;
         int left = width - buttonWidth;
 
         graphics.drawWordWrap(Minecraft.getInstance().font, this.message, 0, 8, left, 0xffffffff);
-        RenderSystem.enableBlend();
 
         int hover = hovered ? mouseY / 20 : -1;
         graphics.fill(left, 2, width, 20, 0xbb000000);
@@ -48,7 +48,7 @@ public class InspectorEnumBox<T extends DisplayableType> extends InspectorModify
 
         if (this.dropped) {
             for (int i = 0; i < values.length; i++) {
-                RenderSystem.enableBlend();
+        
                 graphics.fill(left, 22 + 20 * i, width, 42 + 20 * i, 0xbb000000);
                 if (hover == i + 1) {
                     graphics.renderOutline(left, 22 + 20 * i, buttonWidth, 20, 0xffffffff);
@@ -65,7 +65,11 @@ public class InspectorEnumBox<T extends DisplayableType> extends InspectorModify
     }
 
     @Override
-    public void onMouseReleased(double mouseX, double mouseY, int button, int width) {
+    public void onMouseReleased(final MouseButtonEvent event, int width) {
+
+        var button = event.button();
+        var mouseY = event.y();
+
         if (button != 0) {
             return;
         }
