@@ -1,26 +1,20 @@
 package net.quepierts.wip;
 
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceProvider;
-import net.neoforged.bus.api.Event;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphics;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.quepierts.urbaneui.Shaders;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.quepierts.wip.gui.KeystrokesDisplayLayer;
-
-import java.io.IOException;
 
 import static net.quepierts.wip.CommonClass.KEY_OPEN_EDITOR;
 
-@Mod(Constants.MODID)
+@Mod(value = Constants.MODID, dist = Dist.CLIENT)
 public class WhatImPressing {
 
     public WhatImPressing(IEventBus bus) {
@@ -35,7 +29,6 @@ public class WhatImPressing {
         bus.addListener(this::onClientSetup);
         bus.addListener(this::onRegisterGuiLayers);
         bus.addListener(this::onRegisterKeyMappings);
-        bus.addListener(this::onRegisterShader);
     }
 
     private void onClientSetup(final FMLClientSetupEvent event) {
@@ -47,23 +40,11 @@ public class WhatImPressing {
     }
 
     private void onRegisterGuiLayers(final RegisterGuiLayersEvent event) {
-        event.registerBelow(VanillaGuiLayers.DEBUG_OVERLAY, KeystrokesDisplayLayer.LOCATION, KeystrokesDisplayLayer.INSTANCE);
-    }
-
-    private void onRegisterShader(final RegisterShadersEvent event)  {
-        ResourceProvider provider = event.getResourceProvider();
-
-        try {
-            event.registerShader(
-                    new ShaderInstance(
-                            provider,
-                            ResourceLocation.fromNamespaceAndPath("urbaneui", "color_field"),
-                            DefaultVertexFormat.POSITION_TEX_COLOR
-                    ),
-                    Shaders::setColorFieldShader
-            );
-        } catch (Exception e) {
-            Constants.LOG.error("Cannot load shader for urbaneui", e);
-        }
+        event.registerAboveAll(KeystrokesDisplayLayer.LOCATION, new GuiLayer() {
+            @Override
+            public void render(final GuiGraphics guiGraphics, final DeltaTracker deltaTracker) {
+                KeystrokesDisplayLayer.INSTANCE.render(guiGraphics, deltaTracker);
+            }
+        });
     }
 }
