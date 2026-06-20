@@ -5,9 +5,10 @@ import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.inspector.InspectorBuilder;
 import net.quepierts.urbaneui.widget.Inspector;
@@ -128,8 +129,14 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
         this.textColor = new ColorSet(other.getTextColor());
     }
 
+
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(
+            final GuiGraphicsExtractor graphics,
+            final int mouseX,
+            final int mouseY,
+            final float partialTick
+    ) {
         int halfWidth = this.getWidth() / 2;
         int halfHeight = this.getHeight() / 2;
 
@@ -144,14 +151,14 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
                 y + halfHeight,
                 this.baseColor.getColor(this.isHovered)
         );
-        graphics.renderOutline(
+        graphics.outline(
                 x - halfWidth,
                 y - halfHeight,
                 this.getWidth(),
                 this.getHeight(),
                 this.frameColor.getColor(this.isHovered)
         );
-        graphics.drawCenteredString(
+        graphics.centeredText(
                 this.font,
                 this.displayName,
                 x,
@@ -160,7 +167,7 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
         );
     }
 
-    public void renderOutline(GuiGraphics graphics, int color, int expand) {
+    public void outline(GuiGraphicsExtractor graphics, int color, int expand) {
         int x = this.centerX;
         int y = this.centerY;
 
@@ -168,7 +175,7 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
         int halfHeight = this.getHeight() / 2;
         int expand2 = expand * 2;
 
-        graphics.renderOutline(
+        graphics.outline(
                 x - halfWidth - expand,
                 y - halfHeight - expand,
                 this.width + expand2,
@@ -178,8 +185,8 @@ public class EditorKeyListenerSection extends AbstractWidget implements Inspecta
     }
 
     @Override
-    protected boolean clicked(double mouseX, double mouseY) {
-        return this.isMouseOver(mouseX, mouseY);
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+        return this.isMouseOver(event.x(), event.y());
     }
 
     @Override

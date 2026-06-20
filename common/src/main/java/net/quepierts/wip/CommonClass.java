@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import lombok.Getter;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.quepierts.wip.gui.KeystrokesEditorScreen;
 import net.quepierts.wip.gui.widget.KeyListenerSection;
 import net.quepierts.wip.listener.InputListener;
@@ -32,6 +33,10 @@ public class CommonClass {
         if (Services.PLATFORM.isModLoaded("wip")) {
             Constants.LOG.info("Hello to WhatI'mPressing");
         }
+    }
+
+    public static Identifier location(String path) {
+        return Identifier.fromNamespaceAndPath(Constants.MODID, path);
     }
 
     public static KeyMapping getKeyMappings(String key) {
@@ -88,7 +93,7 @@ public class CommonClass {
                     "key.wip.open_editor",
                     InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_RIGHT_BRACKET,
-                    "key.categories.wip"
+                    KeyMapping.Category.GAMEPLAY
             )
         );
     }

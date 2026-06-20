@@ -1,18 +1,19 @@
 package net.quepierts.urbaneui.widget;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.quepierts.urbaneui.inspector.InspectorBuilder;
 import net.quepierts.urbaneui.inspector.InspectorWidget;
 import net.quepierts.wip.gui.widget.Inspectable;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
@@ -63,16 +64,21 @@ public class Inspector extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(
+            final GuiGraphicsExtractor  graphics,
+            int                   mouseX,
+            int                   mouseY,
+            float                 partialTick
+    ) {
         Minecraft minecraft = Minecraft.getInstance();
 
         graphics.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), 0x88000000);
-        graphics.renderOutline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xffffffff);
+        graphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xffffffff);
 
         int top = this.getY() + HEAD_HEIGHT;
 
-        graphics.hLine(this.getX() + 8, this.getX() + this.getWidth() - 8, top, 0xffffffff);
-        graphics.drawCenteredString(minecraft.font, "Inspector", this.getX() + this.width / 2, 8, 0xffffffff);
+        graphics.horizontalLine(this.getX() + 8, this.getX() + this.getWidth() - 8, top, 0xffffffff);
+        graphics.centeredText(minecraft.font, "Inspector", this.getX() + this.width / 2, 8, 0xffffffff);
 
         if (this.widgets == null) {
             return;
@@ -84,15 +90,15 @@ public class Inspector extends AbstractWidget {
 
         int innerLeft = this.getX() + 8;
         int innerWidth = this.getWidth() - 16;
-        RenderSystem.enableScissor(
+        graphics.enableScissor(
                 (int) (innerLeft * scale), (int) (minecraft.getWindow().getHeight() - (this.getY() + this.height - 4) * scale),
                 (int) (innerWidth * scale), (int) (this.frameHeight * scale)
         );
 
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
+        var pose = graphics.pose();
+        pose.pushMatrix();
         int offset = (int) (this.scroll / this.ratio);
-        pose.translate(innerLeft, top + 1 - offset, 0);
+        pose.translate(innerLeft, top + 1 - offset);
 
         int maxHeight = this.height + offset;
         int height = HEAD_HEIGHT;
@@ -114,12 +120,12 @@ public class Inspector extends AbstractWidget {
                 );
             }
 
-            pose.translate(0f, widget.getHeight(), 0f);
+            pose.translate(0f, widget.getHeight());
             height += widget.getHeight();
         }
 
-        pose.popPose();
-        RenderSystem.disableScissor();
+        pose.popMatrix();
+        graphics.disableScissor();
 
 
         int scrollHeight = height;
@@ -144,7 +150,11 @@ public class Inspector extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+
+        var mouseX      = event.x();
+        var mouseY      = event.y();
+
         if (!this.isMouseOver(mouseX, mouseY)) {
             return false;
         }
@@ -152,10 +162,19 @@ public class Inspector extends AbstractWidget {
         mouseX -= this.getX() + 8;
         mouseY -= this.getY() - this.scroll / this.ratio;
 
+        var remapped    = new MouseButtonEvent(mouseX, mouseY, event.buttonInfo());
+
         int height = HEAD_HEIGHT;
         for (InspectorWidget widget : this.widgets) {
             if (mouseY > height && mouseY < height + widget.getHeight()) {
-                widget.onMousePressed(mouseX, mouseY - height, button, this.width);
+                widget.onMousePressed(
+                        new MouseButtonEvent(
+                                mouseX,
+                                mouseY - height,
+                                remapped.buttonInfo()
+                        ),
+                        doubleClick, this.width
+                );
 
                 if (this.focus != null && this.focus != widget) {
                     this.focus.setFocused(false);
@@ -177,7 +196,11 @@ public class Inspector extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(final MouseButtonEvent event) {
+
+        var mouseX = event.x();
+        var mouseY = event.y();
+
         if (!this.isMouseOver(mouseX, mouseY)) {
             return false;
         }
@@ -188,7 +211,13 @@ public class Inspector extends AbstractWidget {
         int height = HEAD_HEIGHT;
         for (InspectorWidget widget : this.widgets) {
             if (mouseY > height && mouseY < height + widget.getHeight()) {
-                widget.onMouseReleased(mouseX, mouseY - height, button, this.width);
+                widget.onMouseReleased(
+                        new MouseButtonEvent(
+                                mouseX,
+                                mouseY - height,
+                                event.buttonInfo()
+                        ), this.width
+                );
                 return true;
             }
             height += widget.getHeight();
@@ -197,7 +226,11 @@ public class Inspector extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(final MouseButtonEvent event, final double dx, final double dy) {
+
+        var mouseX = event.x();
+        var mouseY = event.y();
+
         if (!this.isMouseOver(mouseX, mouseY)) {
             return false;
         }
@@ -208,7 +241,11 @@ public class Inspector extends AbstractWidget {
         int height = HEAD_HEIGHT;
         for (InspectorWidget widget : this.widgets) {
             if (mouseY > height && mouseY < height + widget.getHeight()) {
-                widget.onMouseDragging(mouseX, mouseY - height, button, dragX, dragY, this.width);
+                widget.onMouseDragging(new MouseButtonEvent(
+                        mouseX,
+                        mouseY - height,
+                        event.buttonInfo()
+                ), dx, dy, this.width);
                 return true;
             }
             height += widget.getHeight();
@@ -229,24 +266,24 @@ public class Inspector extends AbstractWidget {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(final @NonNull KeyEvent event) {
         if (this.focus != null) {
-            return this.focus.onKeyPressed(keyCode, scanCode, modifiers);
+            return this.focus.onKeyPressed(event);
         }
         return false;
     }
 
     @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+    public boolean keyReleased(final @NonNull KeyEvent event) {
         if (this.focus != null) {
-            if (this.focus.onKeyReleased(keyCode, scanCode, modifiers)) {
+            if (this.focus.onKeyReleased(event)) {
                 return true;
             }
 
-            if (Screen.isCopy(keyCode)) {
+            if (event.isCopy()) {
                 this.copy = this.focus;
                 return true;
-            } else if (this.copy != null && Screen.isPaste(keyCode)) {
+            } else if (this.copy != null && event.isPaste()) {
                 this.focus.paste(this.copy);
                 return true;
             }
@@ -255,9 +292,9 @@ public class Inspector extends AbstractWidget {
     }
 
     @Override
-    public boolean charTyped(char codePoint, int modifiers) {
+    public boolean charTyped(final @NonNull CharacterEvent event) {
         if (this.focus != null) {
-            return this.focus.charTyped(codePoint, modifiers);
+            return this.focus.charTyped(event);
         }
         return false;
     }
